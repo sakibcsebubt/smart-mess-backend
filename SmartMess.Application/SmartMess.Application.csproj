@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SmartMess.Infrastructure/SmartMess.Infrastructure.csproj" />
+    <ProjectReference Include="../SmartMess.Persistence/SmartMess.Persistence.csproj" />
+    <ProjectReference Include="../SmartMess.Shared/SmartMess.Shared.csproj" />
+  </ItemGroup>
+
+</Project>
