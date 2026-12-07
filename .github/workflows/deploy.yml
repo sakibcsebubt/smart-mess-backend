@@ -1,0 +1,38 @@
+name: Deploy
+
+# Runs after the tests of main have passed, and waits for an approval before it touches the server.
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://mess.concernsoft.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/SmartMess.Api -c Release -o out && rm -f out/appsettings.Development.json && cd out && zip -qr ../api.zip .
+      - uses: ./.github/actions/publish
+        with:
+          app: api
+          zip: api.zip
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          host-key: ${{ secrets.SSH_HOST_KEY }}
+          key: ${{ secrets.SSH_KEY }}
