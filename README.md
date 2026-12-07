@@ -4,7 +4,7 @@ API for meals, bazar fund, house rent, Khala salary, utility bills and monthly s
 
 Used by [smart-mess-frontend](https://github.com/sakibcsebubt/smart-mess-frontend) (web) and [smart-mess-mobile](https://github.com/sakibcsebubt/smart-mess-mobile) (Android and iOS).
 
-Documentation: [business rules](docs/BUSINESS_RULES.md), [database](docs/DATABASE_DESIGN.md), [API](docs/API_DESIGN.md)
+Documentation: [business rules](docs/BUSINESS_RULES.md), [database](docs/DATABASE_DESIGN.md), [API](docs/API_DESIGN.md), [publishing](docs/PUBLISH.md)
 
 ## Run
 
