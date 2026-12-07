@@ -1,0 +1,106 @@
+name: Server scripts
+
+# Tries the whole installation on a throwaway Windows machine with IIS and SQL Server.
+on:
+  push:
+    paths: ["deploy/**", ".github/actions/publish/**", ".github/workflows/server.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: sakibcsebubt/smart-mess-frontend
+          path: frontend
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install what the server needs
+        shell: pwsh
+        run: |
+          Install-WindowsFeature Web-Server, Web-Mgmt-Tools | Out-Null
+          choco install sql-server-express -y --no-progress | Select-Object -Last 5
+          choco install dotnet-10.0-windowshosting -y --no-progress | Select-Object -Last 5
+          if (-not (Test-Path "$env:ProgramFiles\nodejs\node.exe")) { choco install nodejs-lts -y --no-progress | Select-Object -Last 3 }
+      - name: Set up the server
+        shell: powershell
+        run: |
+          $password = ConvertTo-SecureString 'ci-owner-${{ github.run_id }}' -AsPlainText -Force
+          .\deploy\setup-server.ps1 -SqlInstance 'localhost\SQLEXPRESS' -OwnerPassword $password
+          Write-Host '--- again, which must change nothing'
+          .\deploy\setup-server.ps1 -SqlInstance 'localhost\SQLEXPRESS' -OwnerPassword $password
+      - name: Build both apps
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+          dotnet publish src/SmartMess.Api -c Release -o out
+          Compress-Archive out/* api.zip
+          cd frontend
+          npm ci; npm run build
+          npm run package
+          Move-Item web.zip ..
+          cd ..
+          New-Item -ItemType Directory broken | Out-Null; Copy-Item out/web.config broken; Compress-Archive broken/* broken.zip
+      - name: Read the connection
+        id: ssh
+        shell: pwsh
+        run: |
+          $port = (Select-String -Path C:\ProgramData\ssh\sshd_config -Pattern '^Port (\d+)').Matches[0].Groups[1].Value
+          "port=$port" >> $env:GITHUB_OUTPUT
+          "hostkey=$((Get-Content C:\ProgramData\ssh\ssh_host_ed25519_key.pub).Split(' ')[0..1] -join ' ')" >> $env:GITHUB_OUTPUT
+          "key<<END`n$(Get-Content C:\Sites\smart-mess\github-deploy-key.txt -Raw)`nEND" >> $env:GITHUB_OUTPUT
+      - uses: ./.github/actions/publish
+        with: { app: api, zip: api.zip, host: 127.0.0.1, port: "${{ steps.ssh.outputs.port }}", host-key: "${{ steps.ssh.outputs.hostkey }}", key: "${{ steps.ssh.outputs.key }}" }
+      - uses: ./.github/actions/publish
+        with: { app: web, zip: web.zip, host: 127.0.0.1, port: "${{ steps.ssh.outputs.port }}", host-key: "${{ steps.ssh.outputs.hostkey }}", key: "${{ steps.ssh.outputs.key }}" }
+      - name: Sign in through the web app
+        shell: bash
+        run: |
+          curl -sf -i --resolve mess.concernsoft.com:80:127.0.0.1 -H 'Origin: http://mess.concernsoft.com' -H 'Content-Type: application/json' \
+            -d '{"username":"owner","password":"ci-owner-${{ github.run_id }}"}' http://mess.concernsoft.com/api/auth/login | grep -iE '^HTTP|httponly|"role":"Owner"'
+      - id: broken
+        continue-on-error: true
+        uses: ./.github/actions/publish
+        with: { app: api, zip: broken.zip, host: 127.0.0.1, port: "${{ steps.ssh.outputs.port }}", host-key: "${{ steps.ssh.outputs.hostkey }}", key: "${{ steps.ssh.outputs.key }}" }
+      - name: A broken version is refused and the old one is back
+        shell: bash
+        run: |
+          [ "${{ steps.broken.outcome }}" = failure ]
+          curl -sf --resolve api-mess.concernsoft.com:80:127.0.0.1 http://api-mess.concernsoft.com/health
+      - name: Turn on HTTPS
+        shell: powershell
+        run: |
+          Import-Module WebAdministration
+          $certificate = New-SelfSignedCertificate -DnsName mess.concernsoft.com, api-mess.concernsoft.com -CertStoreLocation Cert:\LocalMachine\My
+          foreach ($site in @{ n = 'smart-mess-web'; h = 'mess.concernsoft.com' }, @{ n = 'smart-mess-api'; h = 'api-mess.concernsoft.com' }) {
+            New-WebBinding -Name $site.n -Protocol https -Port 443 -HostHeader $site.h -SslFlags 1
+            (Get-WebBinding -Name $site.n -Protocol https).AddSslCertificate($certificate.Thumbprint, 'My')
+          }
+          .\deploy\enable-https.ps1
+          Start-Sleep 5
+      - name: HTTPS works and http is closed
+        shell: bash
+        run: |
+          r=(--resolve mess.concernsoft.com:80:127.0.0.1 --resolve mess.concernsoft.com:443:127.0.0.1 --resolve api-mess.concernsoft.com:80:127.0.0.1 --resolve api-mess.concernsoft.com:443:127.0.0.1)
+          code() { curl -sk -o /dev/null -w '%{http_code}' "${r[@]}" "$1"; }
+          echo "web http $(code http://mess.concernsoft.com/login), web https $(code https://mess.concernsoft.com/login), api https $(code https://api-mess.concernsoft.com/health), api http $(code http://api-mess.concernsoft.com/health)"
+          [[ $(code http://mess.concernsoft.com/login) == 30* ]]
+          [ "$(code https://api-mess.concernsoft.com/health)" = 200 ]
+          [ "$(code http://api-mess.concernsoft.com/health)" != 200 ]
+          curl -skf -i "${r[@]}" -H 'Origin: https://mess.concernsoft.com' -H 'Content-Type: application/json' -d '{"username":"owner","password":"ci-owner-${{ github.run_id }}"}' \
+            https://mess.concernsoft.com/api/auth/login | grep -iE 'httponly.*secure'
+      - uses: ./.github/actions/publish
+        with: { app: web, zip: web.zip, host: 127.0.0.1, port: "${{ steps.ssh.outputs.port }}", host-key: "${{ steps.ssh.outputs.hostkey }}", key: "${{ steps.ssh.outputs.key }}" }
+      - if: failure()
+        shell: powershell
+        run: |
+          Get-EventLog -LogName Application -Newest 25 -EntryType Error, Warning -ErrorAction SilentlyContinue | Format-List Source, Message
+          Get-Content C:\Sites\smart-mess\logs\*.log -Tail 40 -ErrorAction SilentlyContinue
+          Get-WinEvent -LogName OpenSSH/Operational -MaxEvents 20 -ErrorAction SilentlyContinue | Format-List Message
