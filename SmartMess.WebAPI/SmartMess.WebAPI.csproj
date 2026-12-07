@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>f2f6c418-b344-497d-a975-c626c484986e</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SmartMess.Application/SmartMess.Application.csproj" />
+    <ProjectReference Include="../SmartMess.Configuration/SmartMess.Configuration.csproj" />
+  </ItemGroup>
+
+</Project>
