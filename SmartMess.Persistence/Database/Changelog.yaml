@@ -1,0 +1,12 @@
+# Migrations run in this order when the API starts. Add new ones at the end.
+# Never change a script that has already run somewhere: write a new one instead.
+migrations:
+  - id: create_table_master
+    filename: create_table_master.sql
+    description: Creates all tables and indexes
+    author: Sakib
+
+  - id: insert_default_settings
+    filename: insert_default_settings.sql
+    description: Adds default settings, meal types and expense categories
+    author: Sakib
