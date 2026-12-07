@@ -23,7 +23,7 @@ public class ActivityService(MessDbContext db, MessContext mess)
         var rows = db.ActivityLogs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query.Module)) rows = rows.Where(l => l.Module == query.Module);
         if (query.Action is { } action) rows = rows.Where(l => l.Action == action);
-        if (query.From is { } from) { var start = StartOf(from); rows = rows.Where(l => l.At >= start); }
+        if (query.From is { Year: > 1 } from) { var start = StartOf(from); rows = rows.Where(l => l.At >= start); }
         if (query.To is { } to && to < DateOnly.MaxValue) { var end = StartOf(to.AddDays(1)); rows = rows.Where(l => l.At < end); }
         if (!string.IsNullOrWhiteSpace(query.Search)) { var text = query.Search.Trim(); rows = rows.Where(l => l.Summary.Contains(text)); }
 
