@@ -17,7 +17,7 @@ dotnet user-secrets set "Owner:Password" "<your owner password>"
 dotnet run
 ```
 
-The API starts on http://localhost:5260, with documentation at `/scalar`. The first start creates the database and the account `owner`. The development settings use `localhost\SQLEXPRESS` with Windows sign-in. For another server, set `ConnectionStrings:Default` the same way.
+The API starts on http://localhost:5260, and opens Swagger at http://localhost:5260/swagger. To reach it from a phone on the same network, use `dotnet run --launch-profile phone`. The first start creates the database and the account `owner`. The development settings use `localhost\SQLEXPRESS` with Windows sign-in. For another server, set `ConnectionStrings:Default` the same way.
 
 If Windows says "An Application Control policy has blocked this file", Smart App Control is blocking programs you compile yourself. Use Docker or another machine, or decide for yourself whether to turn that protection off.
 

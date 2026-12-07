@@ -1,6 +1,6 @@
 # API design
 
-Base path `/api`. JSON, `Authorization: Bearer <token>`. Interactive documentation is at `/scalar` in development.
+Base path `/api`. JSON, `Authorization: Bearer <token>`. Interactive documentation is at `/swagger` in development.
 
 | Area | Endpoints | Member access |
 | --- | --- | --- |

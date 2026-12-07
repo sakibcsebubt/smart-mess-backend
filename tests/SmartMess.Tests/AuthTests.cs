@@ -24,6 +24,18 @@ public class AuthTests
     }
 
     [Fact]
+    public async Task Swagger_opens_without_signing_in_and_offers_the_token_field()
+    {
+        await using var api = await ApiFixture.StartAsync();
+        var client = api.Anonymous();
+        Assert.Contains("swagger-ui", await client.GetStringAsync("/swagger/index.html"));
+        Assert.Contains("swagger-ui", await client.GetStringAsync("/"));
+        var document = await client.GetStringAsync("/openapi/v1.json");
+        Assert.Contains("\"bearer\"", document);
+        Assert.Contains("/api/auth/login", document);
+    }
+
+    [Fact]
     public async Task Repeated_wrong_passwords_lock_the_account_for_a_while()
     {
         await using var api = await ApiFixture.StartAsync();
