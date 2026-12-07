@@ -25,8 +25,8 @@ builder.Services.AddControllers(o => o.Filters.Add<ValidationFilter>())
 
 var app = builder.Build();
 
+app.UseSerilogRequestLogging(); // Outside the error handler, so it logs the status the client really gets.
 app.UseExceptionHandler();
-app.UseSerilogRequestLogging();
 app.UseApiDocs(); // Before authorization, because the page itself needs no sign-in.
 app.UseAuthentication();
 app.UseAuthorization();
