@@ -19,6 +19,7 @@ SQL Server. Money is `decimal(18,2)`, quantities `decimal(10,3)`, meals `decimal
 | ActivityLogs | Who changed what, old and new values, reason | append only |
 | Notifications | In-app messages per user | |
 | SystemSettings | One row of settings | |
+| SchemaMigrations | SQL scripts that have run, with checksum | |
 | StoredFiles | Receipt and photo metadata; content is on disk | |
 
 Rent, Khala salary and utilities share one `Bills` table because they have the same sharing, payment and locking rules. They stay separate by `Kind` in the API, the screens and the statements.

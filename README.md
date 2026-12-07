@@ -11,7 +11,7 @@ Documentation: [business rules](docs/BUSINESS_RULES.md), [database](docs/DATABAS
 You need the .NET 10 SDK and SQL Server.
 
 ```
-cd src/SmartMess.Api
+cd SmartMess.WebAPI
 dotnet user-secrets set "Jwt:Secret" "<at least 32 random characters>"
 dotnet user-secrets set "Owner:Password" "<your owner password>"
 dotnet run
@@ -33,8 +33,29 @@ docker run -p 5260:5260 -v mess-files:/data/files \
 
 Use HTTPS in front of it on a server.
 
-## Change it
+## Architecture
 
-- `SmartMess.Data`: entities, migrations. `SmartMess.Business`: services, rules, calculations. `SmartMess.Api`: controllers, sign-in.
-- Tests need SQL Server: `dotnet test`. Set `TEST_SQL` for a server other than `localhost\SQLEXPRESS`.
-- New migration: `dotnet ef migrations add <Name> --project src/SmartMess.Data --startup-project src/SmartMess.Api`, or push a branch named `migration/<Name>` and download the result from GitHub Actions.
+| Project | What |
+| --- | --- |
+| `SmartMess.Domain` | Models, enums and the settlement calculation. Knows nothing else. |
+| `SmartMess.Shared` | Exceptions, constants and options used by all layers |
+| `SmartMess.Persistence` | DbContext, entity configurations, SQL migrations, repositories, unit of work |
+| `SmartMess.Infrastructure` | Tokens, file storage, PDF and Excel export |
+| `SmartMess.Application` | Requests, responses, validators, mappers and the services with the business rules |
+| `SmartMess.Configuration` | Dependency injection, sign-in, error handling, startup |
+| `SmartMess.WebAPI` | Controllers |
+| `SmartMess.Tests` | Calculation, API, migration and layer tests |
+
+A new feature needs a model, a configuration, a repository (added to `IUnitOfWork`), request and response types, a validator, a mapper, a service with its interface, and a controller. Repositories and services are registered by name: `IBazarService` finds `BazarService`.
+
+## Database changes
+
+1. Add a script to `SmartMess.Persistence/Database/Db`, for example `alter_members_add_nid.sql`. Let it check first whether the change is already there.
+2. Add it at the end of `SmartMess.Persistence/Database/Changelog.yaml`.
+3. Change the model and its configuration to match. A test compares both.
+
+Scripts run in order when the API starts, each one once. The table `SchemaMigrations` remembers them with a checksum, so never change a script that has already run. If a script fails, its changes are undone and the API does not start.
+
+## Tests
+
+`dotnet test` needs SQL Server. Set `TEST_SQL` for a server other than `localhostSQLEXPRESS`. Every test uses its own database and deletes it afterwards.
