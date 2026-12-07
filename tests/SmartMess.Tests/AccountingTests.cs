@@ -221,6 +221,14 @@ public class AccountingTests
         await api.Owner.Fails(HttpStatusCode.BadRequest, HttpMethod.Post, "bazar", Food(Nov10, 100, category: 9));
         await api.Owner.Fails(HttpStatusCode.BadRequest, HttpMethod.Post, "deposits", Deposit(a.Id, Nov10, 0));
         await api.Owner.Fails(HttpStatusCode.BadRequest, HttpMethod.Get, "settlements/2026-13");
+
+        await api.Owner.Fails(HttpStatusCode.BadRequest, HttpMethod.Post, "bazar", Food(Nov10, 100) with { Items = [new("Rice", 1, 100_000, "KG", 100_000)] });
+
+        // Empty entries in lists get a clear answer, not a server error.
+        await api.Owner.Fails(HttpStatusCode.BadRequest, HttpMethod.Put, "meals/day", new SaveMealDayRequest(Nov10, [null!], null));
+        await api.Owner.Fails(HttpStatusCode.BadRequest, HttpMethod.Post, "bazar", Food(Nov10, 100) with { Items = [null!] });
+        await api.Owner.Fails(HttpStatusCode.BadRequest, HttpMethod.Post, "bills", Bill(BillKind.Rent, "2026-11", 100, ShareRule.Custom, [null!]));
+        await api.Owner.Get<PageDto<ActivityDto>>("activity?from=0001-01-01&to=9999-12-31");
     }
 
     [Fact]

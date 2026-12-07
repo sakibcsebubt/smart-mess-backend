@@ -24,6 +24,8 @@ public class BazarValidator : AbstractValidator<BazarRequest>
 {
     public BazarValidator()
     {
+        ClassLevelCascadeMode = CascadeMode.Stop;
+        RuleFor(x => x.Items).NoEmptyEntries();
         RuleFor(x => x.Date).SensibleDate();
         RuleFor(x => x.PaymentMethod).NotEmpty().MaximumLength(30);
         RuleFor(x => x.Notes).MaximumLength(300);

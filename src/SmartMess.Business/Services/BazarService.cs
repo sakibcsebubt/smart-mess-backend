@@ -102,6 +102,7 @@ public class BazarService(MessDbContext db, MessContext mess, Recorder recorder,
         }));
         entity.Total = entity.Items.Sum(i => i.Total);
         if (entity.Items.Any(i => i.Total <= 0)) throw AppException.Invalid("Every item needs a price above zero.");
+        if (entity.Total > 100_000_000) throw AppException.Invalid("The total is too large. Check the quantities and prices.");
     }
 
     private IQueryable<BazarTransaction> Full() =>

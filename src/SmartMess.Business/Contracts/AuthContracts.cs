@@ -35,6 +35,10 @@ public static class SharedRules
         rule.GreaterThan(0).LessThanOrEqualTo(100_000_000)
             .Must(v => decimal.Round(v, 2) == v).WithMessage("Use at most two decimal places.");
 
+    /// <summary>Put it first and stop on failure, because the rules after it read the entries.</summary>
+    public static IRuleBuilderOptions<T, IReadOnlyList<TItem>?> NoEmptyEntries<T, TItem>(this IRuleBuilder<T, IReadOnlyList<TItem>?> rule) =>
+        rule.Must(list => list is null || list.All(item => item is not null)).WithMessage("The list contains an empty entry.");
+
     public static IRuleBuilderOptions<T, DateOnly> SensibleDate<T>(this IRuleBuilder<T, DateOnly> rule) =>
         rule.Must(d => d.Year is >= 2015 and <= 2100).WithMessage("Enter a valid date.");
 }

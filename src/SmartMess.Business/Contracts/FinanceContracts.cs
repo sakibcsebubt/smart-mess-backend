@@ -106,6 +106,8 @@ public class BillValidator : AbstractValidator<BillRequest>
 {
     public BillValidator()
     {
+        ClassLevelCascadeMode = CascadeMode.Stop;
+        RuleFor(x => x.Shares).NoEmptyEntries();
         RuleFor(x => x.Kind).IsInEnum();
         RuleFor(x => x.ShareRule).IsInEnum();
         RuleFor(x => x.Month).NotEmpty();

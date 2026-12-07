@@ -24,6 +24,8 @@ public class SaveMealDayValidator : AbstractValidator<SaveMealDayRequest>
 {
     public SaveMealDayValidator()
     {
+        ClassLevelCascadeMode = CascadeMode.Stop;
+        RuleFor(x => x.Entries).NoEmptyEntries();
         RuleFor(x => x.Date).SensibleDate();
         RuleFor(x => x.Reason).MaximumLength(300);
         RuleFor(x => x.Entries).NotNull();
