@@ -43,7 +43,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
-          dotnet publish src/SmartMess.Api -c Release -o out
+          dotnet publish SmartMess.WebAPI -c Release -o out
           Compress-Archive out/* api.zip
           cd frontend
           npm ci; npm run build

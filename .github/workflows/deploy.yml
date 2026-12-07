@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet publish src/SmartMess.Api -c Release -o out && rm -f out/appsettings.Development.json && cd out && zip -qr ../api.zip .
+      - run: dotnet publish SmartMess.WebAPI -c Release -o out && rm -f out/appsettings.Development.json && cd out && zip -qr ../api.zip .
       - uses: ./.github/actions/publish
         with:
           app: api

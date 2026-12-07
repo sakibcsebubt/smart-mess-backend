@@ -24,8 +24,8 @@ runs:
         OWNER_PASSWORD: ${{ inputs.owner-password }}
         DEMO_PASSWORD: ${{ inputs.demo-password }}
       run: |
-        (cd "$ROOT" && dotnet publish src/SmartMess.Api -c Release -o "$RUNNER_TEMP/api")
+        (cd "$ROOT" && dotnet publish SmartMess.WebAPI -c Release -o "$RUNNER_TEMP/api")
         export Jwt__Secret=$(openssl rand -hex 32)
-        (cd "$RUNNER_TEMP/api" && ASPNETCORE_URLS=http://localhost:5260 nohup dotnet SmartMess.Api.dll > "$RUNNER_TEMP/api.log" 2>&1 &)
+        (cd "$RUNNER_TEMP/api" && ASPNETCORE_URLS=http://localhost:5260 nohup dotnet SmartMess.WebAPI.dll > "$RUNNER_TEMP/api.log" 2>&1 &)
         timeout 90 sh -c "until curl -sf -o /dev/null http://localhost:5260/health; do sleep 2; done" || { cat "$RUNNER_TEMP/api.log"; exit 1; }
         node "$ROOT/scripts/seed-demo.mjs"
