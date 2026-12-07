@@ -27,7 +27,7 @@ jobs:
         run: |
           # This machine comes with a configured SSH server. The setup script rightly refuses to replace one.
           Stop-Service sshd -ErrorAction SilentlyContinue
-          Remove-Item C:ProgramDatasshsshd_config -ErrorAction SilentlyContinue
+          Remove-Item C:/ProgramData/ssh/sshd_config -ErrorAction SilentlyContinue
           Install-WindowsFeature Web-Server, Web-Mgmt-Tools | Out-Null
           choco install sql-server-express -y --no-progress | Select-Object -Last 5
           choco install dotnet-10.0-windowshosting -y --no-progress | Select-Object -Last 5
