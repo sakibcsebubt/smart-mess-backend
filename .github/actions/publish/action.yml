@@ -1,0 +1,28 @@
+name: Publish
+description: Uploads a zip to the server over SSH and puts it live. Also used by the frontend repository.
+inputs:
+  app: { description: api or web, required: true }
+  zip: { description: Path of the zip file, required: true }
+  host: { description: Address of the server, required: true }
+  port: { description: SSH port, required: true }
+  host-key: { description: Public key of the server, required: true }
+  key: { description: Private key of the deployment user, required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        ZIP: ${{ inputs.zip }}
+        SERVER: ${{ inputs.host }}
+        PORT: ${{ inputs.port }}
+        HOST_KEY: ${{ inputs.host-key }}
+        KEY: ${{ inputs.key }}
+      run: |
+        dir=$(mktemp -d)
+        trap 'rm -rf "$dir"' EXIT
+        (umask 077; printf '%s\n' "$KEY" | tr -d '\r' > "$dir/key")
+        echo "[$SERVER]:$PORT $HOST_KEY" > "$dir/known_hosts"
+        options=(-i "$dir/key" -o UserKnownHostsFile="$dir/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20)
+        scp "${options[@]}" -P "$PORT" "$ZIP" "messdeploy@$SERVER:C:/Sites/smart-mess/incoming/$APP.zip"
+        ssh "${options[@]}" -p "$PORT" "messdeploy@$SERVER" "powershell -NoProfile -ExecutionPolicy Bypass -File C:/Sites/smart-mess/publish.ps1 -App $APP"

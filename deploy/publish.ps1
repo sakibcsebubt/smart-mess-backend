@@ -3,7 +3,8 @@ param([Parameter(Mandatory)] [ValidateSet('api', 'web')] [string] $App)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $live = "$root\$App"; $staging = "$root\staging\$App"; $previous = "$root\previous\$App"; $zip = "$root\incoming\$App.zip"
-$hostName = (Get-Content "$root\hosts.json" -Raw | ConvertFrom-Json).$App
+$settings = Get-Content "$root\settings.json" -Raw | ConvertFrom-Json
+$address = if ($App -eq 'api') { "http://127.0.0.1:$($settings.apiPort)/health" } else { "http://$($settings.webHost)/login" }
 
 function Copy-Folder($from, $to) {
     robocopy $from $to /MIR /XF app_offline.htm /R:20 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
@@ -16,13 +17,12 @@ function Switch-To($folder) {
     try { Copy-Folder $folder $live } finally { Remove-Item "$live\app_offline.htm" -Force }
 }
 function Test-App {
-    $path = if ($App -eq 'api') { 'health' } else { 'login' }
     foreach ($i in 1..30) {
-        $code = curl.exe -s -k -L -o NUL -w '%{http_code}' --max-time 10 --resolve "${hostName}:80:127.0.0.1" --resolve "${hostName}:443:127.0.0.1" "http://$hostName/$path"
+        $code = curl.exe -s -k -L -o NUL -w '%{http_code}' --max-time 10 --resolve "$($settings.webHost):80:127.0.0.1" --resolve "$($settings.webHost):443:127.0.0.1" $address
         if ($code -eq '200') { return $true }
         Start-Sleep 2
     }
-    Write-Host "Last answer of http://$hostName/${path}: $code"
+    Write-Host "Last answer of ${address}: $code"
     return $false
 }
 

@@ -55,6 +55,15 @@ foreach ($site in @{ Name = 'smart-mess-api'; Folder = 'api'; HostName = $ApiHos
     if (-not (Test-Path "IIS:\Sites\$($site.Name)")) { New-Website -Name $site.Name -PhysicalPath "$Root\$($site.Folder)" -HostHeader $site.HostName -Port 80 -ApplicationPool $site.Name | Out-Null }
 }
 
+# The web app reaches the API through this address, which other machines cannot open.
+$local = Get-WebBinding -Name smart-mess-api | Where-Object { $_.bindingInformation -like '127.0.0.1:*' } | Select-Object -First 1
+if ($local) { $apiPort = [int]$local.bindingInformation.Split(':')[1] }
+else {
+    $used = (Get-NetTCPConnection -State Listen).LocalPort + (Get-WebBinding | ForEach-Object { $_.bindingInformation.Split(':')[-2] })
+    $apiPort = 5260..5399 | Where-Object { $_ -notin $used } | Select-Object -First 1
+    New-WebBinding -Name smart-mess-api -IPAddress 127.0.0.1 -Port $apiPort
+}
+
 Step 'Creating the database'
 # The API signs in to SQL Server as its own app pool, so there is no database password to store.
 $sql = @"
@@ -68,10 +77,12 @@ foreach ($batch in @{ Db = 'master'; Text = $sql }, @{ Db = $Database; Text = $s
     try { $command = $connection.CreateCommand(); $command.CommandText = $batch.Text; [void]$command.ExecuteNonQuery() } finally { $connection.Dispose() }
 }
 
-Step 'Saving the settings of the API'
+Step 'Saving the settings'
 # Kept in the IIS configuration, which only administrators can read. Deployments never touch it.
-$existing = & $appcmd list config -section:system.applicationHost/applicationPools /xml | Out-String
-if ($existing -notmatch 'Jwt__Secret') {
+function Get-PoolVariables($pool) { (Get-WebConfiguration -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter "system.applicationHost/applicationPools/add[@name='$pool']/environmentVariables/add").name }
+function Add-PoolVariable($pool, $name, $value) { Add-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter "system.applicationHost/applicationPools/add[@name='$pool']/environmentVariables" -Name '.' -Value @{ name = $name; value = $value } }
+if ('API_URL' -notin (Get-PoolVariables 'smart-mess-web')) { Add-PoolVariable 'smart-mess-web' 'API_URL' "http://127.0.0.1:$apiPort" }
+if ('Jwt__Secret' -notin (Get-PoolVariables 'smart-mess-api')) {
     $bytes = New-Object byte[] 48
     $random = [Security.Cryptography.RandomNumberGenerator]::Create()
     $random.GetBytes($bytes)
@@ -82,9 +93,7 @@ if ($existing -notmatch 'Jwt__Secret') {
         Files__Path                        = "$Root\files"
         Serilog__WriteTo__1__Args__path    = "$Root\logs\api-.log"
     }
-    foreach ($key in $values.Keys) {
-        Add-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter "system.applicationHost/applicationPools/add[@name='smart-mess-api']/environmentVariables" -Name '.' -Value @{ name = $key; value = $values[$key] }
-    }
+    foreach ($key in $values.Keys) { Add-PoolVariable 'smart-mess-api' $key $values[$key] }
 }
 else { Write-Host 'Already saved earlier, kept as they are.' }
 
@@ -103,8 +112,8 @@ Invoke-Native { icacls "$Root\web" /grant 'IIS APPPOOL\smart-mess-web:(OI)(CI)RX
 foreach ($folder in 'files', 'logs') { Invoke-Native { icacls "$Root\$folder" /inheritance:r /grant '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' 'IIS APPPOOL\smart-mess-api:(OI)(CI)M' /Q } | Out-Null }
 
 Copy-Item "$PSScriptRoot\publish.ps1" "$Root\publish.ps1" -Force
-@{ api = $ApiHost; web = $WebHost } | ConvertTo-Json | Set-Content "$Root\hosts.json" -Encoding ascii
-foreach ($file in 'publish.ps1', 'hosts.json') { Invoke-Native { icacls "$Root\$file" /inheritance:r /grant '*S-1-5-32-544:F' '*S-1-5-18:F' "${deployUser}:RX" /Q } | Out-Null }
+@{ apiPort = $apiPort; webHost = $WebHost } | ConvertTo-Json | Set-Content "$Root\settings.json" -Encoding ascii
+foreach ($file in 'publish.ps1', 'settings.json') { Invoke-Native { icacls "$Root\$file" /inheritance:r /grant '*S-1-5-32-544:F' '*S-1-5-18:F' "${deployUser}:RX" /Q } | Out-Null }
 
 Step 'Setting up SSH'
 if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) { Add-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0' | Out-Null }
