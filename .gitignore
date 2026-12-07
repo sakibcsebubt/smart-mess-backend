@@ -13,3 +13,5 @@ TestResults/
 logs/
 **/App_Data/
 *.log
+.idea/
+appsettings.Production.json
