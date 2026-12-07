@@ -1,0 +1,31 @@
+name: Start API
+description: Builds this API, starts it on port 5260 and fills it with demo data. Used by the tests of the frontend and mobile repositories.
+inputs:
+  db-password:
+    description: Password of the SQL Server service on localhost:1433
+    required: true
+  owner-password:
+    description: Password of the owner account to create
+    required: true
+  demo-password:
+    description: Password of the demo members
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+    - shell: bash
+      env:
+        ROOT: ${{ github.action_path }}/../../..
+        ConnectionStrings__Default: Server=localhost,1433;Database=smart_mess;User Id=sa;Password=${{ inputs.db-password }};TrustServerCertificate=True
+        Owner__Password: ${{ inputs.owner-password }}
+        OWNER_PASSWORD: ${{ inputs.owner-password }}
+        DEMO_PASSWORD: ${{ inputs.demo-password }}
+      run: |
+        (cd "$ROOT" && dotnet publish src/SmartMess.Api -c Release -o "$RUNNER_TEMP/api")
+        export Jwt__Secret=$(openssl rand -hex 32)
+        (cd "$RUNNER_TEMP/api" && ASPNETCORE_URLS=http://localhost:5260 nohup dotnet SmartMess.Api.dll > "$RUNNER_TEMP/api.log" 2>&1 &)
+        timeout 90 sh -c "until curl -sf -o /dev/null http://localhost:5260/health; do sleep 2; done" || { cat "$RUNNER_TEMP/api.log"; exit 1; }
+        node "$ROOT/scripts/seed-demo.mjs"

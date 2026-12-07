@@ -1,0 +1,15 @@
+# Secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+*.pfx
+
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+logs/
+**/App_Data/
+*.log
