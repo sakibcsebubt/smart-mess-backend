@@ -1,0 +1,15 @@
+global using SmartMess.Domain.Calculation;
+global using SmartMess.Domain.Enums;
+global using SmartMess.Domain.Models.Activities;
+global using SmartMess.Domain.Models.Bazar;
+global using SmartMess.Domain.Models.Bills;
+global using SmartMess.Domain.Models.Common;
+global using SmartMess.Domain.Models.Deposits;
+global using SmartMess.Domain.Models.Files;
+global using SmartMess.Domain.Models.Meals;
+global using SmartMess.Domain.Models.Members;
+global using SmartMess.Domain.Models.Notifications;
+global using SmartMess.Domain.Models.Payments;
+global using SmartMess.Domain.Models.Settings;
+global using SmartMess.Domain.Models.Settlements;
+global using SmartMess.Domain.Models.Users;
